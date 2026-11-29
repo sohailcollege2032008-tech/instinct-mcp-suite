@@ -1,0 +1,19 @@
+{
+  "name": "instinct-transcribe-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that transcribes audio/video through Instinct (Telegram/WhatsApp) with 12 output modes, auto mode, batches and Markdown deliverables.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "instinct-transcribe": "./dist/cli.js" },
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "instinct-mcp-core": "0.1.0",
+    "zod": "^3.24.1"
+  }
+}

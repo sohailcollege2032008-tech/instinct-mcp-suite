@@ -1,0 +1,28 @@
+{
+  "name": "instinct-mcp-suite",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Production MCP servers that drive Instinct over Telegram and WhatsApp: transcription, voice generation, image generation.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w instinct-mcp-core && npm run build -w instinct-transcribe-mcp && npm run build -w instinct-voice-mcp && npm run build -w instinct-image-mcp",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit --pretty false",
+    "evals": "vitest run evals",
+    "evals:live": "INSTINCT_LIVE=1 vitest run evals/live"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

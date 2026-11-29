@@ -1,0 +1,19 @@
+{
+  "name": "instinct-image-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for image generation through Instinct with a specification checklist, self-curation loop, edits and batch variations.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "instinct-image": "./dist/cli.js" },
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "instinct-mcp-core": "0.1.0",
+    "zod": "^3.24.1"
+  }
+}

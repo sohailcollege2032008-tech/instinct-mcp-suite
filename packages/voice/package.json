@@ -1,0 +1,19 @@
+{
+  "name": "instinct-voice-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for voice generation through Instinct: 40+ director parameters, takes, accents, pronunciation, loudness QA and revision loops.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "instinct-voice": "./dist/cli.js" },
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "instinct-mcp-core": "0.1.0",
+    "zod": "^3.24.1"
+  }
+}
