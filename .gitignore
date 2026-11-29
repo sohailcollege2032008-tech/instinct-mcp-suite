@@ -1,0 +1,19 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+*.log
+
+# tuning harness output: fixtures are committed (small), raw runs are not
+evals/tuning/results/
+/tmp/instinct-tune/
+
+# scratch helpers
+call-mcp.mjs
+call-http-mcp.mjs
+list-http-tools.mjs
+list-tools.mjs
+lstools.tmp.mjs
+ls2.tmp.mjs

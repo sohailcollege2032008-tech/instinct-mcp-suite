@@ -1,0 +1,53 @@
+{
+  "name": "instinct-mcp-core",
+  "version": "0.1.0",
+  "description": "Shared channel, job and prompt engine for the Instinct MCP servers.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "instinct",
+    "telegram",
+    "whatsapp",
+    "ai-agent",
+    "infrastructure"
+  ],
+  "author": "Sohail Ahmed",
+  "homepage": "https://github.com/sohailcollege2032008-tech/instinct-mcp-suite#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sohailcollege2032008-tech/instinct-mcp-suite.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/sohailcollege2032008-tech/instinct-mcp-suite/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.24.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

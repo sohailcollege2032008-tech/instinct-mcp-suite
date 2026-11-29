@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - run: npm ci
+      # Build before typecheck: the eval files import the workspace packages by
+      # name, and those resolve to each package's dist/*.d.ts.
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Smoke-test the published entrypoints
+        run: |
+          node packages/transcription/dist/cli.js --help
+          node packages/voice/dist/cli.js --help
+          node packages/image/dist/cli.js --help

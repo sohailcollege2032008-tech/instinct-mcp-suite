@@ -1,0 +1,8 @@
+{
+  "_comment": "One host runs the servers over HTTP; every client points at them. Bind to loopback and put a proxy in front if this must be reachable from elsewhere.",
+  "mcpServers": {
+    "instinct-transcribe": { "url": "http://127.0.0.1:7331/mcp" },
+    "instinct-voice": { "url": "http://127.0.0.1:7332/mcp" },
+    "instinct-image": { "url": "http://127.0.0.1:7333/mcp" }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "instinct-transcribe": {
+      "command": "npx",
+      "args": ["-y", "instinct-transcribe-mcp"],
+      "env": {
+        "INSTINCT_CHANNEL": "telegram",
+        "INSTINCT_CHANNEL_URL": "http://127.0.0.1:8766/mcp",
+        "INSTINCT_ACCOUNT": "your_instinct_account",
+        "INSTINCT_CHAT_NAME": "Instinct"
+      }
+    },
+    "instinct-voice": {
+      "command": "npx",
+      "args": ["-y", "instinct-voice-mcp"],
+      "env": {
+        "INSTINCT_CHANNEL": "telegram",
+        "INSTINCT_CHANNEL_URL": "http://127.0.0.1:8766/mcp",
+        "INSTINCT_ACCOUNT": "your_instinct_account",
+        "INSTINCT_CHAT_NAME": "Instinct"
+      }
+    },
+    "instinct-image": {
+      "command": "npx",
+      "args": ["-y", "instinct-image-mcp"],
+      "env": {
+        "INSTINCT_CHANNEL": "telegram",
+        "INSTINCT_CHANNEL_URL": "http://127.0.0.1:8766/mcp",
+        "INSTINCT_ACCOUNT": "your_instinct_account",
+        "INSTINCT_CHAT_NAME": "Instinct"
+      }
+    }
+  }
+}
