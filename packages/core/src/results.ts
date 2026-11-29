@@ -12,6 +12,7 @@ const ICONS: Record<JobState, string> = {
   failed: "❌",
   cancelled: "⛔",
   timeout: "⏰",
+  interrupted: "🪫",
 };
 
 export function jobProgressLine(job: JobRecord): string {

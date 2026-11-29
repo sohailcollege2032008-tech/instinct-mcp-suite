@@ -50,6 +50,26 @@ export function keepForReplyTo(msgs: ChannelMessage[], sentIds?: string[]): Chan
   return msgs.filter((m) => !m.replyTo || wanted.has(m.replyTo));
 }
 
+/**
+ * Narrow candidate artifacts to this job when the artifact names itself.
+ *
+ * Correlation deliberately keeps every attachment, because the deliverable
+ * carries no text. On a chat shared by two jobs that means both jobs see both
+ * files — and whichever one is taken last is written under the wrong job's name.
+ * Reproduced live: two transcriptions in flight, both marked `done`, both
+ * holding the same Arabic transcript while one of them was the English file.
+ *
+ * Instinct names the artifact after the token we sent (`<token>.md`), so when
+ * any candidate carries the token in its filename that set is unambiguous and
+ * is the only one considered. If none does, every candidate is kept: guessing
+ * would be worse than the status quo.
+ */
+export function pickForToken<T extends { fileName?: string; text?: string }>(msgs: T[], token?: string): T[] {
+  if (!token) return msgs;
+  const tagged = msgs.filter((m) => `${m.fileName ?? ""} ${m.text ?? ""}`.includes(token));
+  return tagged.length ? tagged : msgs;
+}
+
 /** Both filters, in the order the channel applies them. */
 export function correlate(msgs: ChannelMessage[], opts: { token?: string; sentIds?: string[] }): ChannelMessage[] {
   return keepForReplyTo(keepForToken(msgs, opts.token), opts.sentIds);

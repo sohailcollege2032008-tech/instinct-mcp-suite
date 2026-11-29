@@ -1,6 +1,6 @@
 # instinct-voice-mcp
 
-MCP server that turns a script into a directed voice performance through your own **Instinct** agent. Seventeen director parameters composed into one prompt, plus loudness and timing QA on every take.
+MCP server that turns a script into a directed voice performance through your own **Instinct** agent. Twenty director parameters composed into one prompt, plus loudness and timing QA on every take.
 
 ```bash
 npm i -g instinct-voice-mcp

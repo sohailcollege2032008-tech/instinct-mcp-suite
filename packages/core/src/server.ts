@@ -34,6 +34,9 @@ export function buildContext(config: SuiteConfig): SuiteContext {
         });
   const store = new JobStore(config.paths.dataDir as string);
   store.prune(config.defaults.retentionDays);
+  // A previous process may have died mid-job. Say so instead of leaving the
+  // caller polling a job that nobody is driving any more.
+  store.reapOrphans();
   const runner = new JobRunner(channel, store, config);
   return { config, channel, store, runner, log };
 }

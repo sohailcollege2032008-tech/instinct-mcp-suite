@@ -66,6 +66,7 @@ const MODE_SPEC: Record<Exclude<TranscriptionMode, "auto">, string> = {
 - Do not invent owners or deadlines; write "غير مذكور" when absent.`,
   lecture: `MODE: LECTURE NOTES (مذكرة محاضرة).
 - Reorganise the recording into a study-ready note: عنوان، أهداف، شرح مرتب بالعناوين، تعريفات، جداول للمقارنات، أرقام ونِسَب، نقاط امتحانية، ملخص أخير.
+- تعريفات: اكتب التعريفات التي قالها المحاضر فعلًا للمصطلحات الأساسية. لو المحاضر ما عرّفش مصطلحًا صريحًا، اكتب تعريفًا من الشرح نفسه فقط، وعلّم ما ليس صريحًا بكلمة (مستنتج). ممنوع تجيب تعريف من برّه التسجيل.
 - Preserve the lecturer's terminology and any exam hints exactly. Do not add material that was not taught.`,
   interview: `MODE: INTERVIEW Q&A.
 - Format as alternating "س: ..." / "ج: ..." using the actual questions and answers.

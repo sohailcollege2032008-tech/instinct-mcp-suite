@@ -29,6 +29,30 @@ describe("job store", () => {
     expect(saved.finishedAt).toBeTruthy();
   });
 
+  it("reaps a job whose owning process died, and leaves live ones alone", () => {
+    const dir = mkdtempSync(join(tmpdir(), "store-"));
+    const s = new JobStore(dir);
+
+    // pid 2^22 + a fixed offset: above the kernel's pid_max on Linux, so
+    // process.kill(pid, 0) is guaranteed to say "no such process".
+    const dead = 4_194_303;
+    const orphan = s.create(job("orphan"));
+    s.transition(orphan, "waiting", "waiting for Instinct's reply");
+    orphan.ownerPid = dead;
+    s.save(orphan);
+
+    const mine = s.create(job("mine"));
+    s.transition(mine, "waiting", "still running in this process");
+
+    const reaped = s.reapOrphans();
+    expect(reaped.map((j) => j.id)).toEqual(["orphan"]);
+    expect(s.get("orphan")?.state).toBe("interrupted");
+    expect(s.get("orphan")?.events.at(-1)?.note).toContain(String(dead));
+    expect(s.get("mine")?.state).toBe("waiting");
+    // Reaping twice must not double-transition.
+    expect(s.reapOrphans()).toHaveLength(0);
+  });
+
   it("never exposes a half-written JSON file", () => {
     const dir = mkdtempSync(join(tmpdir(), "store-"));
     const s = new JobStore(dir);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { correlate, hasVisibleText, keepForReplyTo, keepForToken } from "instinct-mcp-core";
+import { correlate, hasVisibleText, keepForReplyTo, keepForToken, pickForToken } from "instinct-mcp-core";
 import type { ChannelMessage } from "instinct-mcp-core";
 
 /**
@@ -72,6 +72,37 @@ describe("combined", () => {
     ];
     const kept = correlate(msgs, { token: "qmdx839f", sentIds: ["12550"] });
     expect(kept.map((m) => m.id)).toEqual(["12551", "12552"]);
+  });
+});
+
+describe("pickForToken", () => {
+  // Reproduced live 2026-11-30: two transcriptions in flight in one chat. Both
+  // jobs received both documents, and both artifacts ended up holding the same
+  // Arabic text — the English job's output was the Arabic job's file.
+  const both = [
+    msg({ id: "12774", kind: "document", fileName: "a8nprasz.md", text: "[empty]" }),
+    msg({ id: "12776", kind: "document", fileName: "6z2re9gb.md", text: "[empty]" }),
+  ];
+
+  it("keeps only the artifact named after this job's token", () => {
+    expect(pickForToken(both, "6z2re9gb").map((m) => m.fileName)).toEqual(["6z2re9gb.md"]);
+    expect(pickForToken(both, "a8nprasz").map((m) => m.fileName)).toEqual(["a8nprasz.md"]);
+  });
+
+  it("matches the token inside the message text too", () => {
+    const msgs = [msg({ id: "1", text: "[[JOB:abc12345]] جاهز في الملف" }), msg({ id: "2", kind: "document", fileName: "other.md" })];
+    expect(pickForToken(msgs, "abc12345").map((m) => m.id)).toEqual(["1"]);
+  });
+
+  it("falls back to everything when Instinct did not name the file after the token", () => {
+    // A real single-job case: the attachment is called `transcript.md`, so there
+    // is nothing to discriminate on and guessing would be worse.
+    const msgs = [msg({ id: "1", kind: "document", fileName: "transcript.md", text: "[empty]" })];
+    expect(pickForToken(msgs, "zzz99999")).toHaveLength(1);
+  });
+
+  it("is a no-op without a token", () => {
+    expect(pickForToken(both, undefined)).toHaveLength(2);
   });
 });
 

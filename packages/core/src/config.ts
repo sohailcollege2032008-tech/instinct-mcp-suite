@@ -40,7 +40,15 @@ export const defaultsSchema = z.object({
   timeoutMs: z.number().int().positive().default(20 * 60_000),
   /** How long the single "please resend" retry waits before giving up. */
   retryTimeoutMs: z.number().int().positive().default(3 * 60_000),
-  settleMs: z.number().int().positive().default(8_000),
+  /**
+   * Silence that means "the answer is finished".
+   *
+   * Measured over 54 real jobs: the largest gap between two consecutive
+   * messages of the same job was 2.13 s (poll granularity is 2 s), so 4 s
+   * leaves margin while 8 s only adds dead time. On an identical fixture the
+   * median job fell from 13.4 s to 9.4 s with no change in transcript quality.
+   */
+  settleMs: z.number().int().positive().default(4_000),
   minWaitMs: z.number().int().nonnegative().default(4_000),
   pollMs: z.number().int().positive().default(2_000),
   maxConcurrent: z.number().int().positive().default(3),

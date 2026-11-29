@@ -1,19 +1,51 @@
 {
   "name": "instinct-voice-mcp",
   "version": "0.1.0",
-  "description": "MCP server for voice generation through Instinct: 40+ director parameters, takes, accents, pronunciation, loudness QA and revision loops.",
+  "description": "MCP server for voice generation through Instinct: 20 director parameters, takes, accents, pronunciation hints, loudness QA and revision loops.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "instinct",
+    "telegram",
+    "whatsapp",
+    "ai-agent",
+    "text-to-speech",
+    "voiceover",
+    "audio"
+  ],
+  "author": "Sohail Ahmed",
+  "homepage": "https://github.com/sohailcollege2032008-tech/instinct-mcp-suite#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sohailcollege2032008-tech/instinct-mcp-suite.git",
+    "directory": "packages/voice"
+  },
+  "bugs": {
+    "url": "https://github.com/sohailcollege2032008-tech/instinct-mcp-suite/issues"
+  },
   "license": "MIT",
   "type": "module",
-  "bin": { "instinct-voice": "./dist/cli.js" },
-  "files": ["dist", "README.md"],
-  "engines": { "node": ">=20" },
+  "bin": {
+    "instinct-voice": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "instinct-mcp-core": "0.1.0",
     "zod": "^3.24.1"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

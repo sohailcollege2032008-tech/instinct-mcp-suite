@@ -21,8 +21,39 @@ export class JobStore {
   }
 
   create(job: JobRecord): JobRecord {
+    job.ownerPid = process.pid;
     this.save(job);
     return job;
+  }
+
+  /**
+   * Mark jobs whose owning process is gone as `interrupted`.
+   *
+   * A job with `wait:false` lives in the server process: if that process is
+   * killed (MCP host restart, crash, laptop sleeping) nothing will ever move
+   * the job forward, but its JSON file still says "waiting". Without this the
+   * caller polls a corpse — which is exactly what happened during the
+   * concurrency eval, where the harness spawned one server per call.
+   *
+   * A job is only reaped when its owner pid is provably dead, so a second
+   * server instance running beside this one keeps its own jobs.
+   */
+  reapOrphans(): JobRecord[] {
+    const reaped: JobRecord[] = [];
+    for (const job of this.list(500)) {
+      if (TERMINAL.has(job.state)) continue;
+      const owner = job.ownerPid;
+      if (owner === undefined || owner === process.pid) continue;
+      if (isAlive(owner)) continue;
+      reaped.push(
+        this.transition(
+          job,
+          "interrupted",
+          `the process driving this job (pid ${owner}) exited; the artifact may already be in the chat`,
+        ),
+      );
+    }
+    return reaped;
   }
 
   get(id: string): JobRecord | undefined {
@@ -52,7 +83,7 @@ export class JobStore {
   transition(job: JobRecord, state: JobState, note?: string): JobRecord {
     job.state = state;
     job.events.push({ at: new Date().toISOString(), state, note });
-    if (state === "done" || state === "failed" || state === "cancelled" || state === "timeout") {
+    if (TERMINAL.has(state)) {
       job.finishedAt = new Date().toISOString();
     }
     if (state === "sending" && !job.startedAt) job.startedAt = new Date().toISOString();
@@ -76,7 +107,7 @@ export class JobStore {
   }
 
   activeCount(): number {
-    return this.list(200).filter((j) => ["queued", "sending", "waiting", "downloading", "processing"].includes(j.state)).length;
+    return this.list(200).filter((j) => !TERMINAL.has(j.state)).length;
   }
 
   /** Remove finished jobs older than N days, including their output dirs. */
@@ -124,5 +155,25 @@ export class JobStore {
     };
     walk(this.dir);
     return total;
+  }
+}
+
+/** States a job can never leave. */
+const TERMINAL = new Set<JobState>(["done", "failed", "cancelled", "timeout", "interrupted"]);
+
+/** Exported so the runner and the servers agree on what "still running" means. */
+export function isTerminal(state: JobState): boolean {
+  return TERMINAL.has(state);
+}
+
+/** Is a pid still running? Signal 0 only probes, it does not deliver. */
+function isAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    // EPERM means the process exists but belongs to another user.
+    return (err as NodeJS.ErrnoException).code === "EPERM";
   }
 }

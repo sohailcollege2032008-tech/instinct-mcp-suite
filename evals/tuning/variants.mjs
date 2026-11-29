@@ -21,9 +21,59 @@ export const fixtures = {
     mode: "lecture",
     file: "ar-lecture.wav",
     text: "النهاردة هنتكلم عن الفشل الكلوي الحاد. الفشل الكلوي الحاد بيقسم لثلاث مراحل: المرحلة الأولى pre-renal ودي بتحصل بسبب نقص السوائل، والمرحلة التانية intrinsic ودي بسبب التهابات أو أدوية سامة للكلى، والمرحلة التالتة post-renal ودي بسبب انسداد في المسالك. أهم تحليل بنطلبه هو الكرياتينين، ولو زاد عن واحد فاصلة خمسة مليجرام فده مؤشر خطير. العلاج بيبدأ بالسوائل، وممنوع ندي أدوية مضادة للالتهاب غير الستيرويدية. وفيه سؤال امتحاني مهم: إيه الفرق بين الـ pre-renal والـ intrinsic في نسبة الصوديوم في البول؟",
-    expected: ["الفشل الكلوي الحاد", "pre-renal", "intrinsic", "post-renal", "الكرياتينين", "الصوديوم"],
+    // Each entry may list accepted spellings. Instinct writes what it hears, so
+    // a Latin term comes back transliterated (`بريرينال`); a note may also keep
+    // the original in brackets. Scoring one form marks correct work as missing.
+    expected: [
+      "الفشل الكلوي الحاد",
+      ["pre-renal", "بريرينال"],
+      ["intrinsic", "انتيرنزيك"],
+      ["post-renal", "بوسترينال"],
+      "الكرياتينين",
+      "الصوديوم",
+    ],
     numbers: [1.5],
     words: 95,
+    // 95 words of stages + creatinine + treatment: the lecturer never defines a
+    // term, so requiring a definitions section would reward invention.
+    skipSections: ["definitions"],
+  },
+  /**
+   * A long, fact-dense lecture. Short notes do not separate prompt variants
+   * (Instinct transcribes them perfectly); retention and structure only start
+   * to differ once the material is long enough to organise.
+   */
+  "ar-lecture-long": {
+    lang: "ar",
+    mode: "lecture",
+    file: "ar-lecture-long.wav",
+    text:
+      "النهاردة هنكمل الكلام عن فشل القلب المزمن. أول حاجة، التعريف: فشل القلب هو عدم قدرة القلب على ضخ دم كافي لاحتياجات الجسم، وبنقسمه لنوعين حسب الكسر القذفي: النوع الأول ejection fraction أقل من أربعين في المية، والنوع التاني ejection fraction أكتر من خمسين في المية. تاني حاجة، الأسباب: أهم سبب في مصر هو ارتفاع ضغط الدم، وبعده مرض الشرايين التاجية، وبعده أمراض الصمامات، وطبعا السكري بيزود الخطورة بشكل واضح. تالت حاجة، الأعراض: ضيق نفس مع المجهود، وتورم في الأطراف السفلية، ونهجان لما المريض ينام على ظهره، وده بنسميه orthopnea، وكمان انتفاخ في الوريد الوداجي. رابع حاجة، التشخيص: أهم تحليل هو BNP، ولو زاد عن مية picogram per milliliter فده يدعم التشخيص، والأيكو هي الأدق لأنها بتقولنا الكسر القذفي بالظبط. خامس حاجة، العلاج: بنبدأ بمدر للبول زي furosemide بجرعة عشرين لاربعين مليجرام، وبعدها بنضيف ACE inhibitor أو ARB، وبيتا بلوكر زي bisoprolol، وكمان mineralocorticoid antagonist زي spironolactone، ودول الأربعة اللي بيقللوا الوفيات فعلا. سادس حاجة، متابعة المريض: وزن يومي، وضغط، ووظائف كلى وبوتاسيوم كل أسبوعين في البداية. وأخيرا، نقطة امتحانية مهمة جدا: المريض اللي بياخد spironolactone لازم نتابع البوتاسيوم، لأن أشهر سبب للوفاة في هؤلاء المرضى هو ارتفاع البوتاسيوم مش هبوطه. وسؤال امتحاني تاني: إيه الفرق بين حمية الملح في النوع الأول والنوع التاني؟ الإجابة إن التقييد بيكون أقل شدة في النوع اللي الكسر القذفي فيه محفوظ. امتحانكم الأسبوع الجاي في الفصل ده كله، والمحاضرة الجاية هنشرح فيها الحالات السريرية بالتفصيل.",
+    /**
+     * Deliberately Arabic-only, unlike the other fixtures.
+     *
+     * The audio for this fixture is synthesised by Instinct's own voice, and a
+     * Latin-script drug name does not survive that round trip: the source text
+     * says `furosemide`, `BNP`, `bisoprolol`, `spironolactone` and `orthopnea`,
+     * and the returned note says `[غير واضح]` at every one of them, which is a
+     * correct answer to unreadable audio. Scoring those terms would measure the
+     * fixture's voice, not the transcription. Term retention in Latin script
+     * needs a real human recording.
+     */
+    expected: [
+      "فشل القلب",
+      "الكسر القذفي",
+      "ارتفاع ضغط الدم",
+      "الشرايين التاجية",
+      "الوريد الوداجي",
+      "الأيكو",
+      "مدر للبول",
+      "البوتاسيوم",
+      "وظائف كلى",
+      "حمية الملح",
+    ],
+    numbers: [40, 50, 100, 20],
+    words: 205,
   },
   "en-note": {
     lang: "en",

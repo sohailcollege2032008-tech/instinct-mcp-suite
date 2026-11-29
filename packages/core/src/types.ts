@@ -106,7 +106,14 @@ export type JobState =
   | "done"
   | "failed"
   | "cancelled"
-  | "timeout";
+  | "timeout"
+  /**
+   * The process that owned this job exited before the job finished (an MCP
+   * host restart, a crash, a `wait:false` job outliving its server). The
+   * artifact may well be sitting in the chat — this state exists so callers
+   * are told the truth instead of polling "waiting" forever.
+   */
+  | "interrupted";
 
 export interface JobRecord {
   id: string;
@@ -123,6 +130,8 @@ export interface JobRecord {
   token?: string;
   attempt: number;
   maxAttempts: number;
+  /** pid of the process driving this job, so a restart can tell orphans apart. */
+  ownerPid?: number;
   error?: string;
   /** Output artifacts, absolute paths on this machine. */
   artifacts: string[];

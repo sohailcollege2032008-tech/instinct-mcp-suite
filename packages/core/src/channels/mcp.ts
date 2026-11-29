@@ -20,6 +20,8 @@ export abstract class McpChannel implements Channel {
   abstract readonly capabilities: ChannelCapabilities;
   protected client: Client;
   protected connected = false;
+  /** In-flight connect, shared by every caller that arrives while it runs. */
+  private connectPromise?: Promise<void>;
   protected logger = createLogger({ base: { component: "channel" } });
   protected chatCache?: ChatInfo;
 
@@ -30,8 +32,39 @@ export abstract class McpChannel implements Channel {
     this.client = new Client({ name: `instinct-${opts.platform}-channel`, version: "0.1.0" }, { capabilities: {} });
   }
 
+  /**
+   * Connect once, even when several jobs ask at the same moment.
+   *
+   * The check-then-await below is a race: with two jobs in flight both see
+   * `connected === false`, both call `client.connect`, and the second one dies
+   * with "Already connected to a transport" — observed in the concurrency eval
+   * as one job failing before it sent anything. Sharing one promise fixes it,
+   * and a failed attempt rebuilds the client so the next job can retry.
+   */
   protected async connect(): Promise<void> {
     if (this.connected) return;
+    if (!this.connectPromise) {
+      this.connectPromise = this.doConnect()
+        .catch(async (err) => {
+          try {
+            await this.client.close();
+          } catch {}
+          this.client = this.newClient();
+          this.connected = false;
+          throw err;
+        })
+        .finally(() => {
+          this.connectPromise = undefined;
+        });
+    }
+    return this.connectPromise;
+  }
+
+  private newClient(): Client {
+    return new Client({ name: `instinct-${this.opts.platform}-channel`, version: "0.1.0" }, { capabilities: {} });
+  }
+
+  private async doConnect(): Promise<void> {
     if (this.transport.type === "http") {
       const url = new URL(this.transport.url);
       const headers: Record<string, string> = { ...(this.transport.headers ?? {}) };
@@ -127,6 +160,7 @@ export abstract class McpChannel implements Channel {
       await this.client.close();
     } catch {}
     this.connected = false;
+    this.connectPromise = undefined;
   }
 
   protected resolveChatFrom(list: ChatInfo[]): ChatInfo {

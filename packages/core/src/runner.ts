@@ -1,10 +1,11 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
 import type { SuiteConfig } from "./config.js";
-import type { JobStore } from "./store.js";
+import { isTerminal, type JobStore } from "./store.js";
 import type { Channel, ChannelMessage, JobRecord, JobState } from "./types.js";
 import { createLogger } from "./logger.js";
 import { newToken } from "./prompts.js";
+import { pickForToken } from "./correlate.js";
 
 export type ProgressFn = (job: JobRecord, note: string) => void | Promise<void>;
 
@@ -105,7 +106,7 @@ export class JobRunner {
     const ac = this.active.get(jobId);
     if (ac) ac.abort();
     const job = this.store.get(jobId);
-    if (job && ["queued", "sending", "waiting", "downloading", "processing"].includes(job.state)) {
+    if (job && !isTerminal(job.state)) {
       this.store.transition(job, "cancelled", "cancelled by caller");
       return true;
     }
@@ -161,7 +162,9 @@ export class JobRunner {
     });
     if (signal.aborted) return this.store.transition(job, "cancelled", "cancelled by caller");
 
-    const candidates = msgs.filter(spec.select);
+    // Both jobs in one chat see both artifacts; trust the one named after our
+    // token when Instinct provides that, otherwise keep everything.
+    const candidates = pickForToken(msgs.filter(spec.select), token);
     await progress("downloading", candidates.length ? `downloading ${candidates.length} attachment(s)` : "no attachment yet");
     const downloads: Array<{ message: ChannelMessage; path: string }> = [];
     for (const m of candidates) {
@@ -199,7 +202,7 @@ export class JobRunner {
           signal,
           pollMs: this.config.defaults.pollMs,
         });
-        const picked = roundMsgs.filter(select);
+        const picked = pickForToken(roundMsgs.filter(select), token);
         const dl: Array<{ message: ChannelMessage; path: string }> = [];
         for (const m of picked) {
           try {
@@ -230,7 +233,7 @@ export class JobRunner {
           signal,
           pollMs: this.config.defaults.pollMs,
         });
-        const picked = again.filter(spec.select);
+        const picked = pickForToken(again.filter(spec.select), token);
         const dl: Array<{ message: ChannelMessage; path: string }> = [];
         for (const m of picked) {
           try {

@@ -5,7 +5,7 @@ Three production MCP servers that turn your own **Instinct** agent — the one a
 | Server | Package | What it does |
 |---|---|---|
 | **Transcription** | `instinct-transcribe-mcp` | Audio/video → a clean Markdown transcript, 12 modes, Arabic + English |
-| **Voice** | `instinct-voice-mcp` | Script → a directed voice performance, 17 director parameters, loudness QA |
+| **Voice** | `instinct-voice-mcp` | Script → a directed voice performance, 20 director parameters, loudness QA |
 | **Image** | `instinct-image-mcp` | Brief → a curated image, art-directed and revised until it passes |
 
 Instinct has no public API. These servers talk to it the way you do: by messaging it in your own chat, then collecting the file it sends back. That means **no API keys, no extra billing** — it uses the assistant you already pay for, on the account you already own.
@@ -140,7 +140,7 @@ Text inside an image is the weakest link on every image model — always spell `
 
 None of the three is sufficient alone — this is the part that most naive wrappers get wrong. Instinct's *documents* arrive with no text and often without `reply_to`, so a strict filter drops the very file you asked for. The shipped rule is "drop only what provably belongs to another job". See `packages/core/src/correlate.ts` and its tests.
 
-**Settling.** There is no completion event. A reply is considered finished after `settleMs` of silence (default 8 s), with a floor of `minWaitMs` (4 s) so Instinct has time to start. Both are tunable; see the tuning report.
+**Settling.** There is no completion event. A reply is considered finished after `settleMs` of silence (default 4 s), with a floor of `minWaitMs` (4 s) so Instinct has time to start. The default comes from measurement, not taste: across 54 real jobs the longest gap between two messages of the same job was 2.13 s, and moving the default from 8 s to 4 s cut median job time from 13.4 s to 9.4 s with no measurable change in output. Both values are tunable.
 
 **Deliverable, not chat.** Every prompt asks for exactly one document and a one-line chat note. The wrapper then strips Instinct's own YAML frontmatter, merges its `language`/`confidence` into ours, and writes a single clean file with our metadata plus the transcript body. Double frontmatter is the other classic failure — it is handled in `results.ts::splitFrontmatter`.
 
@@ -165,7 +165,7 @@ None of the three is sufficient alone — this is the part that most naive wrapp
   },
   "defaults": {
     "timeoutMs": 1200000,
-    "settleMs": 8000,
+    "settleMs": 4000,
     "minWaitMs": 4000,
     "pollMs": 2000,
     "maxConcurrent": 1,
@@ -207,7 +207,9 @@ Environment overrides (useful for containers):
 
 ## Prompt and performance tuning
 
-The wording of the prompts and the timing defaults were chosen by measurement, not taste. `evals/tuning/` generates real speech fixtures through Instinct, runs a matrix of prompt variants across Arabic and English, and scores each result on delivery, frontmatter leakage, chat discipline, keyword recall, number recall, language, coverage, structure and latency.
+The wording of the prompts and the timing defaults were chosen by measurement, not taste. `evals/tuning/` generates real speech fixtures through Instinct itself (so the audio has the same accent, speed and noise as a real job), runs a matrix of prompt variants across Arabic and English, and scores every result out of 100 with **partial credit** on each check: delivery, frontmatter leakage, chat discipline, name/term recall (Arabic-skeleton matching, so a correct plural is not scored as a miss), number recall, language, coverage vs source length, mode structure, filler handling and latency.
+
+Partial credit matters: with pass/fail scoring every variant of a good model scored exactly 100 and the matrix could not pick a winner. That is how the first run of this harness failed as a measurement.
 
 ```bash
 node evals/tuning/tune.mjs all      # fixtures → prompt matrix → settleMs sweep → concurrency
