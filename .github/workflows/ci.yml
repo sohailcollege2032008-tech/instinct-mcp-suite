@@ -24,8 +24,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
 
       - run: npm ci
-      - run: npm run typecheck
+      # Build before typecheck: the eval files import the workspace packages by
+      # name, and those resolve to each package's dist/*.d.ts.
       - run: npm run build
+      - run: npm run typecheck
       - run: npm test
 
       - name: Smoke-test the published entrypoints
