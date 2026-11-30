@@ -16,12 +16,35 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit --pretty false",
-    "evals": "vitest run evals"
+    "evals": "vitest run evals",
+    "pack:all": "for p in core transcription voice image; do (cd packages/$p && npm pack --dry-run --json > /tmp/pack-$p.json) && node -e \"const j=require('/tmp/pack-$p.json')[0];console.log('$p', j.entryCount, 'files', j.size, 'bytes')\"; done",
+    "publish:all": "for p in core transcription voice image; do npm publish --workspace packages/$p --access public || exit 1; done",
+    "release": "node -e \"console.log('Tag the release: git tag v'+require('./packages/core/package.json').version+' && git push origin --tags')\""
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
-  }
+  },
+  "author": "Sohail Ahmed",
+  "homepage": "https://github.com/sohailcollege2032008-tech/instinct-mcp-suite#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sohailcollege2032008-tech/instinct-mcp-suite.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sohailcollege2032008-tech/instinct-mcp-suite/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "instinct",
+    "telegram",
+    "whatsapp",
+    "transcription",
+    "text-to-speech",
+    "image-generation",
+    "arabic"
+  ]
 }

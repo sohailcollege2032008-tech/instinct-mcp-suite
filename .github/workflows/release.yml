@@ -1,0 +1,124 @@
+name: Release
+
+# Tag push, or a manual re-run for an existing tag.
+#
+# `v0.1.0` publishes all four packages in dependency order, then opens the
+# GitHub release with that version's changelog section. Publishing is skipped
+# (not failed) when the NPM_TOKEN secret is absent, so tagging a release is
+# still safe before the registry credential exists; re-run this workflow with
+# the tag afterwards to publish.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Tag must match the package versions
+        run: |
+          tag="${TAG#v}"
+          for p in packages/*/package.json; do
+            v="$(node -p "require('./$p').version")"
+            if [ "$v" != "$tag" ]; then
+              echo "::error file=$p::version $v does not match tag $TAG"
+              exit 1
+            fi
+          done
+          echo "all packages are $tag"
+
+      - name: Pack check (nothing missing, nothing private)
+        run: |
+          for p in core transcription voice image; do
+            ( cd "packages/$p" && npm pack --dry-run --json > "/tmp/pack-$p.json" )
+            P="$p" node -e '
+              const j = require(`/tmp/pack-${process.env.P}.json`)[0];
+              const names = j.files.map((f) => f.path);
+              const fail = (m) => { console.error(`${process.env.P}: ${m}`); process.exit(1); };
+              for (const need of ["package.json", "README.md", "LICENSE"]) if (!names.includes(need)) fail(`missing ${need}`);
+              if (!names.some((n) => n.startsWith("dist/"))) fail("no dist");
+              if (names.some((n) => n.includes("node_modules"))) fail("leaked node_modules");
+              console.log(`${process.env.P} ok: ${j.entryCount} files, ${j.size} bytes`);
+            '
+          done
+
+      - name: Publish core first, then the servers
+        if: env.HAS_TOKEN == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          for p in core transcription voice image; do
+            name="$(node -p "require('./packages/$p/package.json').name")"
+            version="$(node -p "require('./packages/$p/package.json').version")"
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on the registry, skipping"
+              continue
+            fi
+            npm publish --workspace "packages/$p" --provenance --access public
+          done
+
+      - name: Say out loud that publishing was skipped
+        if: env.HAS_TOKEN != 'true'
+        run: |
+          echo "::warning::NPM_TOKEN is not set, so nothing was published. The release page is still created. Add the secret, then re-run this workflow with tag $TAG."
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$TAG" node -e '
+            const fs = require("fs");
+            const tag = process.env.TAG;
+            const v = tag.replace(/^v/, "");
+            const md = fs.readFileSync("CHANGELOG.md", "utf8");
+            const start = md.indexOf("## " + v);
+            const notes = start < 0
+              ? "Release " + v
+              : md.slice(start + 3).split("\n## ")[0].trim();
+            fs.writeFileSync("/tmp/notes.md", notes + "\n");
+          '
+          gh release create "$TAG" --title "$TAG" --notes-file /tmp/notes.md --verify-tag || \
+            gh release edit "$TAG" --notes-file /tmp/notes.md
