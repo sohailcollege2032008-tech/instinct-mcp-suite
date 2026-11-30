@@ -3,6 +3,19 @@
 All notable changes to this suite. One release covers all four packages; their
 versions move together.
 
+## 0.1.1 — 2026-11-30
+
+Packaging only — no behaviour changes.
+
+- **Every package README is now written for the npm page**, not for the repo
+  checkout: install and `--configure` commands, the MCP client snippet, the full
+  tool table, the parameter or mode list, and the curation/QA rules stated up
+  front. Links to `AGENTS.md`, `INSTALL.md` and `TROUBLESHOOTING.md` are absolute
+  URLs, so they work on npmjs.com instead of 404-ing on relative paths.
+- `instinct-mcp-core` states plainly that you should not install it directly.
+- `PUBLISHING.md` documents trusted publishing (OIDC, no token) and the npm
+  2FA prerequisite it needs.
+
 ## 0.1.0 — 2026-11-30
 
 First public release.

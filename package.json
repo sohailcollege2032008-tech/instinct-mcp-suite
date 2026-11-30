@@ -1,7 +1,7 @@
 {
   "name": "instinct-mcp-suite",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Production MCP servers that drive Instinct over Telegram and WhatsApp: transcription, voice generation, image generation.",
   "license": "MIT",
   "type": "module",
