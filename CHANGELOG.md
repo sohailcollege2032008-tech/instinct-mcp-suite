@@ -3,6 +3,23 @@
 All notable changes to this suite. One release covers all four packages; their
 versions move together.
 
+## 0.1.3 — 2026-11-30
+
+Fixes a crash that made the hosted servers unusable past the first client.
+
+- **HTTP sessions get their own `McpServer`.** An MCP `Protocol` may only be
+  connected to one transport, and the HTTP branch connected the same instance
+  for every new session — so the second client to `initialize` killed the
+  process with `Already connected to a transport` (a 502 through the reverse
+  proxy, then a restart loop). `startServer` now takes `opts.makeServer`, and
+  `transcribe`/`voice`/`image` pass their factory. Sessions that do not send
+  `Mcp-Session-Id` get a fresh instance instead of a 500 or a dead process.
+- The request handler can no longer take the process down: session and
+  setup errors are answered with a JSON 500 instead of an unhandled rejection.
+- New `evals/http-sessions.test.ts`: starts the built CLI over HTTP and proves
+  two sessions initialise, `tools/list` answers on the second one, the process
+  is still alive, and `generate_voice` returns a job id without waiting.
+
 ## 0.1.2 — 2026-11-30
 
 Hosted-transport fix: long jobs no longer die on a remote client's request timeout.

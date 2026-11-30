@@ -56,7 +56,7 @@ export interface TranscribeArgs {
 
 export function createTranscriptionServer(context: SuiteContext): McpServer {
   ctx = context;
-  server = new McpServer({ name: "instinct-transcribe", version: "0.1.2" });
+  server = new McpServer({ name: "instinct-transcribe", version: "0.1.3" });
 
   server.registerTool(
     "transcribe",
@@ -348,7 +348,12 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
   }
   const http = argv.includes("--http");
   const portArg = argv.indexOf("--port");
-  await startServer(s, { name: "instinct-transcribe", http, port: portArg >= 0 ? Number(argv[portArg + 1]) : undefined });
+  await startServer(s, {
+    name: "instinct-transcribe",
+    http,
+    port: portArg >= 0 ? Number(argv[portArg + 1]) : undefined,
+    makeServer: () => createTranscriptionServer(context),
+  });
 }
 
 if (process.argv[1] && /index\.(js|ts)$/.test(process.argv[1])) {

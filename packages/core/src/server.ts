@@ -143,7 +143,24 @@ export function defaultWait(): boolean {
   return process.env.INSTINCT_MCP_WAIT_DEFAULT !== "false";
 }
 
-export async function startServer(server: McpServer, opts: { name: string; http?: boolean; port?: number; host?: string; token?: string }): Promise<void> {
+export interface StartOptions {
+  name: string;
+  http?: boolean;
+  port?: number;
+  host?: string;
+  token?: string;
+  /**
+   * Builds a fresh `McpServer` for one HTTP session.
+   *
+   * A `McpServer` (which is an MCP `Protocol`) may only ever be connected to
+   * one transport: the SDK throws "Already connected to a transport" otherwise.
+   * A remote client therefore needs its own instance per session, which is why
+   * the HTTP transport takes a factory. `makeServer` may be async.
+   */
+  makeServer?: () => McpServer | Promise<McpServer>;
+}
+
+export async function startServer(server: McpServer, opts: StartOptions): Promise<void> {
   if (!opts.http) {
     await server.connect(new StdioServerTransport());
     return;
@@ -169,24 +186,41 @@ export async function startServer(server: McpServer, opts: { name: string; http?
     }
     const sid = req.headers["mcp-session-id"] as string | undefined;
     if (sid && sessions.has(sid)) {
-      await sessions.get(sid)!.handleRequest(req, res, await readBody(req));
+      try {
+        await sessions.get(sid)!.handleRequest(req, res, await readBody(req));
+      } catch (err) {
+        if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" }).end(JSON.stringify({ error: (err as Error).message }));
+      }
       return;
     }
     if (req.method !== "POST") {
       res.writeHead(405).end();
       return;
     }
-    const transport: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (id: string): void => {
-        sessions.set(id, transport);
-      },
-    });
-    transport.onclose = () => {
-      if (transport.sessionId) sessions.delete(transport.sessionId);
-    };
-    await server.connect(transport);
-    await transport.handleRequest(req, res, await readBody(req));
+    if (!opts.makeServer) {
+      res.writeHead(500, { "content-type": "application/json" }).end(
+        JSON.stringify({ error: "HTTP mode needs opts.makeServer: one McpServer instance cannot serve two sessions." }),
+      );
+      return;
+    }
+    try {
+      const transport: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: () => randomUUID(),
+        onsessioninitialized: (id: string): void => {
+          sessions.set(id, transport);
+        },
+      });
+      transport.onclose = () => {
+        if (transport.sessionId) sessions.delete(transport.sessionId);
+      };
+      const session = await opts.makeServer();
+      await session.connect(transport);
+      await transport.handleRequest(req, res, await readBody(req));
+    } catch (err) {
+      if (!res.headersSent) {
+        res.writeHead(500, { "content-type": "application/json" }).end(JSON.stringify({ error: (err as Error).message }));
+      }
+    }
   });
   await new Promise<void>((resolve) => http.listen(port, host, resolve));
   process.stderr.write(JSON.stringify({ at: new Date().toISOString(), level: "info", msg: `${opts.name} listening`, url: `http://${host}:${port}/mcp` }) + "\n");
