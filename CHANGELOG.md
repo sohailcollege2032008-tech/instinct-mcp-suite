@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this suite. One release covers all four packages; their
+versions move together.
+
+## 0.1.0 — 2026-11-30
+
+First public release.
+
+**Servers**
+
+- `instinct-transcribe-mcp` — `transcribe`, `transcribe_many`, `get_transcript`,
+  `list_transcripts`. Twelve output modes with `auto` as the default, Arabic and
+  English, Markdown deliverables with a quality gate on words-per-audio-second.
+- `instinct-voice-mcp` — `generate_voice`, `generate_voice_batch`, `revise_voice`,
+  `voice_recipe`, `get_voice`. Twenty director parameters composed into a single
+  prompt, takes, pronunciation hints, loudness/peak/silence QA.
+- `instinct-image-mcp` — `generate_image`, `edit_image`, `image_recipe`,
+  `get_image`. A specification checklist, an art-director curation loop with
+  bounded revisions, and batch variations.
+- `instinct-mcp-core` — channel adapters (Telegram / WhatsApp over MCP, plus a
+  deterministic fake channel), job runner, prompt engine, correlation, results.
+
+**Correlation**
+
+- Deliberately permissive: a token-tagged text message plus *every* attachment,
+  because Instinct's documents arrive with no text and often no `reply_to`.
+  Dropping only what provably belongs to another job is what makes this work.
+- Artifacts are matched to the job by the token in the filename when Instinct
+  provides it (`pickForToken`), so two jobs in one chat cannot swap files. Fixed
+  during the tuning eval; reproduced live before the fix.
+- The channel connects through one shared promise, so two jobs starting together
+  no longer fail with `Already connected to a transport`.
+
+**Reliability**
+
+- Jobs whose owning process died report `interrupted` instead of polling
+  `waiting` forever.
+- One retry with an explicit "resend" nudge on a missing or unusable artifact,
+  then a loud failure with the reason.
+- Downloads are probed with `ffprobe`/`ffmpeg` and rejected if unreadable.
+
+**Measured defaults**
+
+- `settleMs` 8000 → **4000**. Across 75 message gaps of real jobs the longest
+  silence inside one job was 2.14 s; the new default cut median job time from
+  13.4 s to 10.6 s with no change in output. `evals/tuning/RESULTS.md`.
+- `maxConcurrent` stays 1. Raising it to 2 passes the concurrency eval now that
+  artifacts are token-matched, but a chat is a serial conversation.
+
+**Packaging**
+
+- Each package is independently installable, ships its own bin, and declares
+  Node 20+. `--configure`, `--doctor [--probe]`, `--help` and `--http --port`
+  are exercised in CI.
+- 47 offline tests, no network, ~2 s. CI on Node 20 and 22.

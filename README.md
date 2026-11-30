@@ -4,9 +4,9 @@ Three production MCP servers that turn your own **Instinct** agent — the one a
 
 | Server | Package | What it does |
 |---|---|---|
-| **Transcription** | `instinct-transcribe-mcp` | Audio/video → a clean Markdown transcript, 12 modes, Arabic + English |
-| **Voice** | `instinct-voice-mcp` | Script → a directed voice performance, 20 director parameters, loudness QA |
-| **Image** | `instinct-image-mcp` | Brief → a curated image, art-directed and revised until it passes |
+| **Transcription** | [`instinct-transcribe-mcp`](https://www.npmjs.com/package/instinct-transcribe-mcp) | Audio/video → a clean Markdown transcript, 12 modes, Arabic + English |
+| **Voice** | [`instinct-voice-mcp`](https://www.npmjs.com/package/instinct-voice-mcp) | Script → a directed voice performance, 20 director parameters, loudness QA |
+| **Image** | [`instinct-image-mcp`](https://www.npmjs.com/package/instinct-image-mcp) | Brief → a curated image, art-directed and revised until it passes |
 
 Instinct has no public API. These servers talk to it the way you do: by messaging it in your own chat, then collecting the file it sends back. That means **no API keys, no extra billing** — it uses the assistant you already pay for, on the account you already own.
 
@@ -225,7 +225,7 @@ Results are written to [evals/tuning/RESULTS.md](evals/tuning/RESULTS.md). The t
 ## Testing
 
 ```bash
-npm test                 # 42 offline tests: parsing, prompts, correlation, store/config, full contract tests on a fake channel
+npm test                 # 47 offline tests: parsing, prompts, correlation, store/config, full contract tests on a fake channel
 npm run typecheck
 npm run build
 ```
@@ -246,8 +246,8 @@ The offline suite runs in ~2 s with no network. `evals/tuning/` is the live suit
 
 ## Limits and known behaviour
 
-- **Latency is Instinct's**, not ours: ~10–15 s before the first reply, ~25–40 s for a finished artifact. Transcription of long lectures takes longer.
-- **Instinct names the file itself** (`9evwrfcw.md`, not `<token>.md`). The wrapper does not rely on the name.
+- **Latency is Instinct's**, not ours: measured median 10.6 s for a 17 s Arabic note end to end, ~12 s for a 38 s lecture, longer for a 108 s one. A transcription of a long lecture is not instant.
+- **Instinct names the file it sends** (usually after the token, sometimes not). The wrapper prefers the file that carries this job's token and falls back to any attachment, so a single job works whatever the name is.
 - **WhatsApp proactive messages** outside the 24-hour window are template-only on some accounts — for unattended automation prefer Telegram.
 - **One Instinct chat = one serialized worker.** `maxConcurrent > 1` is only safe after the concurrency eval passes.
 - **Text inside generated images** is unreliable on every model; budget a revision.
@@ -261,11 +261,11 @@ packages/core            channel adapters (Telegram/WhatsApp/fake), job runner, 
 packages/transcription   transcribe / transcribe_many / get_transcript
 packages/voice           generate_voice / revise_voice / recipe
 packages/image           generate_image / edit_image / curation loop
-evals/                   42 offline tests + the live tuning harness
+evals/                   47 offline tests + the live tuning harness
 ```
 
 Each package is independently publishable and shares `instinct-mcp-core`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Not affiliated with Instinct; this is an independent client that drives your own account.
+MIT — see [LICENSE](LICENSE). Release notes in [CHANGELOG.md](CHANGELOG.md). Not affiliated with Instinct; this is an independent client that drives your own account.
