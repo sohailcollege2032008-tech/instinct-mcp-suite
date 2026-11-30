@@ -3,6 +3,22 @@
 All notable changes to this suite. One release covers all four packages; their
 versions move together.
 
+## 0.1.2 — 2026-11-30
+
+Hosted-transport fix: long jobs no longer die on a remote client's request timeout.
+
+- New `defaultWait()` in `instinct-mcp-core`. `wait` now defaults to **true on
+  stdio** (the caller owns the process, so blocking is free) and **false on
+  HTTP** (`startServer` flips `INSTINCT_MCP_WAIT_DEFAULT=false`). Over HTTP the
+  tool returns a job id immediately and the client polls `get_transcript`,
+  `get_voice` or `get_image`.
+- `transcribe`, `generate_voice`, `revise_voice`, `generate_image`,
+  `edit_image` and `revise_image` honour the new default, and their `wait`
+  parameter documents it. This is what makes the servers usable from ChatGPT,
+  whose tool calls abort long before a 1-4 minute render finishes.
+- `startServer` also reports the package version in the MCP handshake as the
+  suite version.
+
 ## 0.1.1 — 2026-11-30
 
 Packaging only — no behaviour changes.

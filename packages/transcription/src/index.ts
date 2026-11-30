@@ -9,6 +9,7 @@ import {
   buildContext,
   buildTranscriptMarkdown,
   compressForUpload,
+  defaultWait,
   loadConfig,
   newToken,
   probe,
@@ -55,14 +56,14 @@ export interface TranscribeArgs {
 
 export function createTranscriptionServer(context: SuiteContext): McpServer {
   ctx = context;
-  server = new McpServer({ name: "instinct-transcribe", version: "0.1.0" });
+  server = new McpServer({ name: "instinct-transcribe", version: "0.1.2" });
 
   server.registerTool(
     "transcribe",
     {
       title: "Transcribe a recording",
       description:
-        "Sends a recording to Instinct and returns a Markdown transcript. mode=auto (default) lets Instinct classify the audio and pick the best format. Set wait=false to get a job id immediately. Typical duration: 1-4 minutes per file.",
+        "Sends a recording to Instinct and returns a Markdown transcript. mode=auto (default) lets Instinct classify the audio and pick the best format. Typical duration: 1-4 minutes per file. Over HTTP the call returns a job id immediately (wait defaults to false) — poll get_transcript with it; on stdio it blocks until done (wait defaults to true).",
       inputSchema: {
         source: sourceSchema,
         mode: modeSchema.optional().describe("auto (default), verbatim, clean, summary, meeting, lecture, interview, subtitle, translate_ar, translate_en, bullets, qa"),
@@ -73,13 +74,13 @@ export function createTranscriptionServer(context: SuiteContext): McpServer {
         glossary: z.array(z.string()).optional().describe("Names/terms whose spelling must be exact"),
         context: z.string().optional().describe("What the recording is, to guide the transcription"),
         extra: z.string().optional().describe("Any extra instruction"),
-        wait: z.boolean().optional().describe("Block until done (default true)"),
+        wait: z.boolean().optional().describe("Block until the job finishes. Default true on stdio, false on HTTP (returns a job id to poll with get_transcript)."),
       },
     },
     async (args, extra) => {
       try {
         const { job, promise } = await submitOne({ ...args, mode: args.mode as TranscriptionMode | undefined }, extra.signal);
-        if (args.wait === false) return asText({ job: publicJob(job), hint: "Poll get_transcript with this job id." });
+        if ((args.wait ?? defaultWait()) === false) return asText({ job: publicJob(job), hint: "Poll get_transcript with this job id." });
         const done = await promise;
         if (done.state !== "done") throw new Error(done.error ?? `job ended as ${done.state}`);
         return transcriptResult(done);

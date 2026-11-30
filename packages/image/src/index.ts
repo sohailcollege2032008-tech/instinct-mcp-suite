@@ -4,6 +4,7 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   buildContext,
+  defaultWait,
   imageInfo,
   imageJudgePrompt,
   imagePrompt,
@@ -54,20 +55,20 @@ let ctx: SuiteContext;
 
 export function createImageServer(context: SuiteContext): McpServer {
   ctx = context;
-  const server = new McpServer({ name: "instinct-image", version: "0.1.0" });
+  const server = new McpServer({ name: "instinct-image", version: "0.1.2" });
 
   server.registerTool(
     "generate_image",
     {
       title: "Generate an image (with curation)",
       description:
-        "Builds a full art-direction prompt, asks Instinct for the image, then acts as a strict art director: it sends the result back with the brief, gets a JSON verdict, and revises until it passes (default max 2 revisions, score 8/10). Set curate=false for a single shot. wait=false returns a job id.",
+        "Builds a full art-direction prompt, asks Instinct for the image, then acts as a strict art director: it sends the result back with the brief, gets a JSON verdict, and revises until it passes (default max 2 revisions, score 8/10). Set curate=false for a single shot. Over HTTP the call returns a job id immediately (wait defaults to false) — poll get_image with it; on stdio it blocks until done.",
       inputSchema: imageSchema,
     },
     async (args) => {
       try {
         const { job, promise } = await submit(args, "generate");
-        if (args.wait === false) return asText({ job: publicJob(job), hint: "Poll get_image with this job id." });
+        if ((args.wait ?? defaultWait()) === false) return asText({ job: publicJob(job), hint: "Poll get_image with this job id." });
         const done = await promise;
         if (done.state !== "done") throw new Error(done.error ?? `job ended as ${done.state}`);
         return imageResult(done);
@@ -91,7 +92,7 @@ export function createImageServer(context: SuiteContext): McpServer {
         curate: z.boolean().optional(),
         max_rounds: z.number().int().min(1).max(4).optional(),
         min_score: z.number().min(1).max(10).optional(),
-        wait: z.boolean().optional(),
+        wait: z.boolean().optional().describe("Block until the job finishes. Default true on stdio, false on HTTP (returns a job id to poll with get_image)."),
       },
     },
     async (args) => {
@@ -110,7 +111,7 @@ export function createImageServer(context: SuiteContext): McpServer {
           },
           "edit",
         );
-        if (args.wait === false) return asText({ job: publicJob(job) });
+        if ((args.wait ?? defaultWait()) === false) return asText({ job: publicJob(job), hint: "Poll get_image with this job id." });
         const done = await promise;
         if (done.state !== "done") throw new Error(done.error ?? done.state);
         return imageResult(done);
