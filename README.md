@@ -1,5 +1,12 @@
 # Instinct MCP Suite
 
+[![transcribe](https://img.shields.io/npm/v/instinct-transcribe-mcp.svg?label=instinct-transcribe-mcp)](https://www.npmjs.com/package/instinct-transcribe-mcp)
+[![voice](https://img.shields.io/npm/v/instinct-voice-mcp.svg?label=instinct-voice-mcp)](https://www.npmjs.com/package/instinct-voice-mcp)
+[![image](https://img.shields.io/npm/v/instinct-image-mcp.svg?label=instinct-image-mcp)](https://www.npmjs.com/package/instinct-image-mcp)
+[![core](https://img.shields.io/npm/v/instinct-mcp-core.svg?label=instinct-mcp-core)](https://www.npmjs.com/package/instinct-mcp-core)
+[![CI](https://github.com/sohailcollege2032008-tech/instinct-mcp-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/sohailcollege2032008-tech/instinct-mcp-suite/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/instinct-transcribe-mcp.svg)](https://github.com/sohailcollege2032008-tech/instinct-mcp-suite/blob/main/LICENSE)
+
 Three production MCP servers that turn your own **Instinct** agent — the one already living in your Telegram or WhatsApp — into programmable tools any AI agent can call:
 
 | Server | Package | What it does |
