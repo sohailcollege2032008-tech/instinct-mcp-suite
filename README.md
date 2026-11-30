@@ -87,6 +87,81 @@ The agent calls `transcribe`, you get a file. Full agent-facing instructions liv
 
 ---
 
+## Hosted over HTTP (ChatGPT and other remote clients)
+
+Remote agents cannot spawn a stdio process, so the same servers run as a
+long-lived HTTP endpoint:
+
+```bash
+instinct-transcribe --http --port 7331     # POST http://127.0.0.1:7331/mcp
+instinct-voice      --http --port 7332
+```
+
+Two things change in HTTP mode:
+
+1. **`wait` defaults to `false`.** A remote tool call is aborted after a minute,
+   and a render takes longer than that, so the call returns
+   `{ "job": { "id": "…" }, "hint": "Poll get_transcript with this job id." }`
+   and the client polls `get_transcript` / `get_voice` / `get_image`. stdio
+   keeps `wait: true`.
+2. **Each session gets its own `McpServer`.** An MCP `Protocol` may only be
+   bound to one transport, so the HTTP transport takes a factory
+   (`opts.makeServer`) and builds a fresh instance per client.
+
+`GET /health` answers `{"ok":true,"server":"…"}`. Set `INSTINCT_MCP_HTTP_TOKEN`
+to require `Authorization: Bearer …` or `?token=` on every request; without it
+the server is open to anything that can reach the port, so bind it to
+`127.0.0.1` and put an unguessable path segment in front of it (Caddy below).
+
+### systemd unit
+
+```ini
+[Unit]
+Description=Instinct transcription MCP (HTTP 7331)
+After=network.target
+
+[Service]
+Type=simple
+User=<you>
+Environment=INSTINCT_MCP_CONFIG=/home/<you>/.config/instinct-mcp/config.json
+ExecStart=/usr/bin/instinct-transcribe --http --port 7331
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Give a second server its own config with its **own `paths.dataDir`**: two
+processes must never share one `ledger.jsonl`.
+
+### Caddy front (secret path as the credential)
+
+ChatGPT custom connectors support OAuth or **no authentication** — there is no
+bearer-token field — so the practical credential is an unguessable path.
+
+```caddyfile
+inst.example.com {
+    handle /mcp/tr/<48-hex-secret> {
+        rewrite * /mcp
+        reverse_proxy 127.0.0.1:7331 { flush_interval -1 }
+    }
+    handle /mcp/vc/<48-hex-secret> {
+        rewrite * /mcp
+        reverse_proxy 127.0.0.1:7332 { flush_interval -1 }
+    }
+    handle { respond 404 }
+}
+```
+
+`flush_interval -1` keeps the streaming response unbuffered. Then in ChatGPT
+(Settings → Connectors → Add → *Add custom MCP server*): Name, Description,
+Server URL `https://inst.example.com/mcp/tr/<secret>`, Authentication
+**No authentication**, accept the risk notice. Treat that URL as a password: it
+is revocable by changing the Caddy block.
+
+---
+
 ## Tools
 
 ### Transcription — `instinct-transcribe-mcp`
