@@ -51,7 +51,7 @@ let ctx: SuiteContext;
 
 export function createVoiceServer(context: SuiteContext): McpServer {
   ctx = context;
-  const server = new McpServer({ name: "instinct-voice", version: "0.1.2" });
+  const server = new McpServer({ name: "instinct-voice", version: "0.1.3" });
 
   server.registerTool(
     "generate_voice",
@@ -356,7 +356,12 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     process.exit(r.ok ? 0 : 1);
   }
   const portArg = argv.indexOf("--port");
-  await startServer(s, { name: "instinct-voice", http: argv.includes("--http"), port: portArg >= 0 ? Number(argv[portArg + 1]) : undefined });
+  await startServer(s, {
+    name: "instinct-voice",
+    http: argv.includes("--http"),
+    port: portArg >= 0 ? Number(argv[portArg + 1]) : undefined,
+    makeServer: () => createVoiceServer(context),
+  });
 }
 
 if (process.argv[1] && /index\.(js|ts)$/.test(process.argv[1])) {
