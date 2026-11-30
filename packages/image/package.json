@@ -1,6 +1,6 @@
 {
   "name": "instinct-image-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "MCP server for image generation through Instinct with a specification checklist, self-curation loop, edits and batch variations.",
   "keywords": [
     "mcp",
@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "instinct-mcp-core": "0.1.1",
+    "instinct-mcp-core": "0.1.2",
     "zod": "^3.24.1"
   },
   "publishConfig": {

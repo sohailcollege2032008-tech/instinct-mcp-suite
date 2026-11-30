@@ -130,11 +130,25 @@ export function toolError(err: unknown) {
   return { content: [{ type: "text" as const, text: `Error: ${(err as Error).message}` }], isError: true };
 }
 
+/**
+ * Whether a tool call should block until the job is finished.
+ *
+ * stdio clients can wait (the caller owns the process), so the default is true.
+ * HTTP clients have their own request timeouts — remote agents such as ChatGPT
+ * abort a tool call after ~60s — so `startServer` flips this to false for the
+ * HTTP transport and the tools return a job id instead. Callers can still force
+ * either behaviour per call with `wait`.
+ */
+export function defaultWait(): boolean {
+  return process.env.INSTINCT_MCP_WAIT_DEFAULT !== "false";
+}
+
 export async function startServer(server: McpServer, opts: { name: string; http?: boolean; port?: number; host?: string; token?: string }): Promise<void> {
   if (!opts.http) {
     await server.connect(new StdioServerTransport());
     return;
   }
+  if (process.env.INSTINCT_MCP_WAIT_DEFAULT === undefined) process.env.INSTINCT_MCP_WAIT_DEFAULT = "false";
   const port = opts.port ?? Number(process.env.MCP_PORT ?? 8787);
   const host = opts.host ?? process.env.MCP_HOST ?? "127.0.0.1";
   const token = opts.token ?? process.env.INSTINCT_MCP_HTTP_TOKEN;

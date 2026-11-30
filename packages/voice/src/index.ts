@@ -4,6 +4,7 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   buildContext,
+  defaultWait,
   loadConfig,
   measureLoudness,
   newToken,
@@ -43,27 +44,27 @@ const baseSchema = {
   delivery: z.enum(["voice_note", "audio_file"]).optional(),
   format: z.enum(["ogg", "mp3", "wav"]).optional(),
   extra: z.string().optional(),
-  wait: z.boolean().optional(),
+  wait: z.boolean().optional().describe("Block until the job finishes. Default true on stdio, false on HTTP (returns a job id to poll with get_voice)."),
 } as const;
 
 let ctx: SuiteContext;
 
 export function createVoiceServer(context: SuiteContext): McpServer {
   ctx = context;
-  const server = new McpServer({ name: "instinct-voice", version: "0.1.0" });
+  const server = new McpServer({ name: "instinct-voice", version: "0.1.2" });
 
   server.registerTool(
     "generate_voice",
     {
       title: "Generate a voice take",
       description:
-        "Turns a script into a voice performance through Instinct. Every parameter is composed into one director prompt (voice, accent, style, emotion, energy, pace, pitch, pauses, pronunciation, takes). Returns the audio file plus a loudness/duration QA report. wait=false returns a job id.",
+        "Turns a script into a voice performance through Instinct. Every parameter is composed into one director prompt (voice, accent, style, emotion, energy, pace, pitch, pauses, pronunciation, takes). Returns the audio file plus a loudness/duration QA report. Over HTTP the call returns a job id immediately (wait defaults to false) — poll get_voice with it; on stdio it blocks until done.",
       inputSchema: baseSchema,
     },
     async (args) => {
       try {
         const { job, promise } = await submit(args);
-        if (args.wait === false) return asText({ job: publicJob(job), hint: "Poll get_voice with this job id." });
+        if ((args.wait ?? defaultWait()) === false) return asText({ job: publicJob(job), hint: "Poll get_voice with this job id." });
         const done = await promise;
         if (done.state !== "done") throw new Error(done.error ?? `job ended as ${done.state}`);
         return voiceResult(done);
@@ -124,7 +125,7 @@ export function createVoiceServer(context: SuiteContext): McpServer {
         pace: z.number().min(0.5).max(2).optional(),
         emotion: z.string().optional(),
         voice: z.string().optional(),
-        wait: z.boolean().optional(),
+        wait: z.boolean().optional().describe("Block until the job finishes. Default true on stdio, false on HTTP (returns a job id to poll with get_voice)."),
       },
     },
     async (args) => {
@@ -146,7 +147,7 @@ export function createVoiceServer(context: SuiteContext): McpServer {
           },
           `revise-${args.job_id}`,
         );
-        if (args.wait === false) return asText({ job: publicJob(job) });
+        if ((args.wait ?? defaultWait()) === false) return asText({ job: publicJob(job), hint: "Poll get_voice with this job id." });
         const done = await promise;
         if (done.state !== "done") throw new Error(done.error ?? done.state);
         return voiceResult(done);

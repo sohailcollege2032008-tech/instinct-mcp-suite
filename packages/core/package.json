@@ -1,6 +1,6 @@
 {
   "name": "instinct-mcp-core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Shared channel, job and prompt engine for the Instinct MCP servers.",
   "keywords": [
     "mcp",
