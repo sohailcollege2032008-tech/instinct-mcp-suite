@@ -40,6 +40,34 @@ Provenance is signed through GitHub OIDC (`id-token: write`), so there is no
 second secret and the npm page shows the "Built and signed on GitHub Actions"
 badge.
 
+## Better than a token: trusted publishing (not yet enabled)
+
+npm is restricting tokens that bypass 2FA — new ones stop being issued for
+account changes from **August 2026** and for direct publishing from
+**January 2027**. The current granular token (`instinct-suite-ci`, bypass 2FA,
+all four packages, expires **2027-02-28**) works today but is a deadline, not a
+long-term answer.
+
+Trusted publishing removes the token entirely: GitHub proves the workflow's
+identity to npm over OIDC, and `npm publish` signs and uploads with no secret.
+
+**Blocker, and it is a human step:** npm refuses to edit package settings until
+the account has 2FA configured, so this needs the account owner:
+
+1. npmjs.com → **Account** → **Two-factor authentication** → enable with an
+   authenticator app (save the recovery codes somewhere safe).
+2. For each of the four packages: package page → **Settings** → **Trusted
+   Publisher** → **GitHub Actions**, then
+   - Organization or user: `sohailcollege2032008-tech`
+   - Repository: `instinct-mcp-suite`
+   - Workflow filename: `release.yml`
+   - Environment name: *(blank)*
+   - Allowed actions: tick **Allow npm publish** and **Allow npm dist-tag**
+3. Then in the workflow: bump npm (`npm i -g npm@^11`, trusted publishing needs
+   ≥ 11.5.1), drop `NODE_AUTH_TOKEN`, and delete the `NPM_TOKEN` secret.
+4. Verify with a patch release. If it fails, re-add the secret — nothing is lost,
+   because already-published versions are skipped on a re-run.
+
 ## Publishing by hand
 
 If you must publish from a laptop instead:
